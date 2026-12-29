@@ -1,4 +1,4 @@
--- Vice Drift Cam: starting values. The in-game menu (F12, or R1 + D-pad right held) changes most of these too, and
+-- ViceDriftCam: starting values. The in-game menu (F12, or R1 + D-pad right held) changes most of these too, and
 -- what you change there is kept on top of this file. Save this file while the game runs and the mod reloads.
 -- Leave a line out to get its default.
 return {

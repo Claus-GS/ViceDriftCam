@@ -1,4 +1,4 @@
--- The stand-in world for Vice Shift' offline tests (tests/*.lua load it with dofile).
+-- The stand-in world for ViceShift' offline tests (tests/*.lua load it with dofile).
 --
 -- A small physics model stands in for the car: throttle times power, minus drag. Power below 1 is ignored, as in
 -- GTA VI. A stand-in for ViceShift.asi applies the speed cap the mod asks for one frame later, as the plugin does,

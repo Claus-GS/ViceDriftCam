@@ -1,4 +1,4 @@
-# Vice Drift Cam 1.0.0
+# ViceDriftCam 1.0.1
 
 A drift chase camera and an in-car view for GTA VI story mode. Only cameras: nothing here changes how a car drives.
 It is for people who want just the cameras, without [ViceUnleashed](https://github.com/Claus-GS/ViceUnleashed).
@@ -25,6 +25,6 @@ Needs ViceHook 0.24.0 or newer, game build 1.0.2.1, and `ViceDriftCam.asi` in th
 
 The menu's own buttons and key are changed on its first page: press the row, then the new ones. Changes are kept.
 `config.lua` has the starting values and the other keys. If something is off,
-`ViceHook.log` in the mods folder has a line from `Vice Drift Cam` saying why.
+`ViceHook.log` in the mods folder has a line from `ViceDriftCam` saying why.
 
 MIT licence (LICENSE). A fan-made mod, not affiliated with Rockstar Games or Take-Two Interactive.

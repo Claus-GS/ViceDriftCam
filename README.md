@@ -1,4 +1,4 @@
-# Vice Drift Cam
+# ViceDriftCam
 
 A **drift chase camera** and an **in-car view** for GTA VI story mode on PC, as a
 [ViceHook](https://github.com/0x000NULL/vicehook) mod. Only cameras: nothing here changes how a car drives.
@@ -26,8 +26,8 @@ own. A tap of D-pad up still opens the phone.
 - **Out of the way.** The chase camera steps aside for the phone, the weapon wheel, shops and garages.
 
 **Why it exists:** [ViceUnleashed](https://github.com/Claus-GS/ViceUnleashed) has everything, these cameras included.
-Vice Drift Cam is for people who want just the camera, by itself, without ViceUnleashed. Pick one: with ViceUnleashed
-installed, Vice Drift Cam switches itself off.
+ViceDriftCam is for people who want just the camera, by itself, without ViceUnleashed. Pick one: with ViceUnleashed
+installed, ViceDriftCam switches itself off.
 
 ## Controls
 
@@ -51,7 +51,7 @@ with ViceLua.
 3. Copy the `scripts\vice-drift-cam` folder into `mods\scripts\`.
 4. Start the game and get in a car. The drift chase camera is on from the start.
 
-Or from ViceHook's folder: `install.bat -Mod path\to\ViceDriftCam-1.0.0.zip`
+Or from ViceHook's folder: `install.bat -Mod path\to\ViceDriftCam-1.0.1.zip`
 
 **DualSense on VODKA:** set Controls, Controller, PlayStation controller input to **SDL**.
 

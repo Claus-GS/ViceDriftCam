@@ -1837,7 +1837,7 @@ int main() {
     memcpy(&after, sdl, 8);
     CHECK(after == before, "and the function is as it was before");
     g_testOther = L"ViceShift.asi";
-    CHECK(standsBack(), "Vice Shift as well");
+    CHECK(standsBack(), "ViceShift as well");
     g_testOther = nullptr;
     CHECK(!standsBack(), "neither: this one works");
     gateTests(button);

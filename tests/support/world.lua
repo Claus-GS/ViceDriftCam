@@ -1,4 +1,4 @@
--- The stand-in world for Vice Drift Cam's offline tests: Vice Shift's own (sim.lua), with this mod's
+-- The stand-in world for ViceDriftCam's offline tests: ViceShift's own (sim.lua), with this mod's
 -- event names, settings and plugin. Run from the repository's root:  lua5.4 tools/test.lua
 local f = assert(io.open("tests/support/sim.lua", "rb"), "run the tests from the repository's root")
 local text = f:read("a"):gsub("viceshift:", "vicedriftcam:"):gsub("H%.with%({ignition = false}%)", "H.CONFIG")
