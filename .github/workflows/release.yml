@@ -43,4 +43,4 @@ jobs:
         run: |
           v=${{ steps.version.outputs.v }}
           gh release create "v$v" "dist/ViceDriftCam-$v.zip" "dist/ViceDriftCam-$v.zip.sha256" \
-            --target "$GITHUB_SHA" --title "Vice Drift Cam $v" --notes-file build/notes.md
+            --target "$GITHUB_SHA" --title "ViceDriftCam $v" --notes-file build/notes.md

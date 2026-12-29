@@ -1,6 +1,6 @@
 # Third-party material
 
-Vice Drift Cam's own code is MIT (`LICENSE`). The release zip holds only that code.
+ViceDriftCam's own code is MIT (`LICENSE`). The release zip holds only that code.
 
 The source repository also holds these, for the offline tests (`tools/`), unchanged from ViceHook's Lua template:
 
@@ -23,5 +23,5 @@ uses it is our own:
 - [FirstPersonRealism](https://github.com/watafoki/FirstPersonRealism)
 - [ViceHook](https://github.com/0x000NULL/vicehook)
 
-Vice Drift Cam is a fan-made mod. It is not made by, endorsed by or affiliated with Rockstar Games or Take-Two
+ViceDriftCam is a fan-made mod. It is not made by, endorsed by or affiliated with Rockstar Games or Take-Two
 Interactive. Grand Theft Auto and GTA are their trademarks.

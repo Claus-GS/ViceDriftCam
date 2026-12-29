@@ -1,5 +1,5 @@
--- Vice Drift Cam: a drift chase camera and an in-car view for GTA VI story mode, and nothing else.
--- They are the cameras of Vice Shift 1.7.0 (https://github.com/Claus-GS/ViceShift, MIT licence), number for number,
+-- ViceDriftCam: a drift chase camera and an in-car view for GTA VI story mode, and nothing else.
+-- They are the cameras of ViceShift 1.7.0 (https://github.com/Claus-GS/ViceShift, MIT licence), number for number,
 -- without its gearbox. Why the numbers are what they are: that repository's docs/HOW-IT-WORKS.md.
 --
 -- A ViceHook Lua mod with a small native plugin beside it, ViceDriftCam.asi, which places the game's own cameras on
@@ -9,9 +9,9 @@
 -- D-pad up held for about half a second while driving goes to the next camera: the game's own, the drift chase camera,
 -- the in-car view. A tap of it is the game's (the phone). The plugin tells the two apart (upButton there).
 
-local VERSION = "1.0.0"
-local TAG = "Vice Drift Cam"
-local MENU = "Vice Drift Cam " .. VERSION  -- the in-game window's title
+local VERSION = "1.0.1"
+local TAG = "ViceDriftCam"
+local MENU = "ViceDriftCam " .. VERSION  -- the in-game window's title
 
 -- ---- settings ------------------------------------------------------------------------------------------------------
 

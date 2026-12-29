@@ -1,6 +1,6 @@
-// ViceDriftCam.asi: the native half of Vice Drift Cam for GTA VI, for ViceHook 0.24.0 or newer (MIT licence).
+// ViceDriftCam.asi: the native half of ViceDriftCam for GTA VI, for ViceHook 0.24.0 or newer (MIT licence).
 //
-// Vice Shift's two cameras as a mod of their own (github.com/Claus-GS/ViceShift, 1.7.0): the drift chase camera and the
+// ViceShift's two cameras as a mod of their own (github.com/Claus-GS/ViceShift, 1.7.0): the drift chase camera and the
 // in-car view, each the game's own camera, placed on every frame the game draws. No gearbox and no speed cap: nothing
 // here touches how a car drives. The Lua mod (scripts\vice-drift-cam\main.lua) says what is wanted.
 //
@@ -24,7 +24,7 @@
 //                  "chase"  the chase camera's word, on every frame of the mod's (onChase)
 //                  "neck"   the in-car view's options, five times a second while it is wanted (onNeck)
 //                  "hello"  {} : asks for "plugin".   "meter" {} : asks for "spent", once a second.
-//   plugin -> Lua  "plugin" {"build": "1.0.0", "hooked": bool}
+//   plugin -> Lua  "plugin" {"build": "1.0.1", "hooked": bool}
 //                  "next"   {} : D-pad up was held: the next camera
 //                  "hold"   {"buttons": bits} : a press of Options, Share or the touchpad is being held back
 //                  "chased" / "view"  how each camera is doing;  "spent" what the plugin's work took
@@ -108,7 +108,7 @@ void log(const char* fmt, ...) {
 // ---- the game's memory, read on every frame -------------------------------------------------------------------------
 // ViceHook's guarded read (memRead) asks Windows about the pages on every call: a system call or two, and where the
 // game keeps its things (regions of gigabytes) that can take up to a millisecond. Several of them on every frame cost
-// Vice Shift's first frame-by-frame camera about 20 frames a second.
+// ViceShift's first frame-by-frame camera about 20 frames a second.
 // So a place in this code that reads the same block on every frame asks Windows itself, the quick way: are these one
 // or two pages in the working set (so there, touched, no guard page) and readable (K32QueryWorkingSetEx, about the
 // pages alone: under a microsecond). Yes: the block is copied as it is. No, or not known (a large page, a page not
@@ -605,7 +605,7 @@ void unhook() {
 
 // ---- the mods that have these cameras already
 //
-// Vice Shift and ViceUnleashed hook the same pad function and the same camera calls, and each hooks the pad again when
+// ViceShift and ViceUnleashed hook the same pad function and the same camera calls, and each hooks the pad again when
 // it finds another jump over its own. Two mods doing that end up calling each other without end, which crashes the
 // game. So with either of them loaded this plugin hooks nothing, and says so to the mod (hello's "other").
 void sayHello();
@@ -613,7 +613,7 @@ const char* g_other;  // script thread
 
 const char* otherMod() {
     if (GetModuleHandleW(L"ViceUnleashed.asi")) return "ViceUnleashed";
-    if (GetModuleHandleW(L"ViceShift.asi")) return "Vice Shift";
+    if (GetModuleHandleW(L"ViceShift.asi")) return "ViceShift";
     return nullptr;
 }
 
