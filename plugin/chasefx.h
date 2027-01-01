@@ -47,7 +47,10 @@ inline float wrap(float a) { return std::remainder(a, kTurn); }
 class Look {
 public:
     float at() const { return at_; }
+    float rate() const { return v_; }  // radians a second
     void set(float to) { at_ = std::isfinite(to) ? wrap(to) : 0.f, v_ = 0; }
+    // ... and swinging already, at RATE radians a second (the picture it takes over from turned)
+    void set(float to, float rate) { set(to), v_ = std::isfinite(rate) ? rate : 0.f; }
     // TO: the look asked for. SECONDS: about how long the swing takes (to within a twentieth of it; 0: at once, a
     // cut). DT: the frame's length. LEAN: which way round to go when the look is straight across from where the
     // view is and nothing else says (its sign; 0 or more: counter-clockwise).
@@ -69,6 +72,27 @@ public:
         else at_ += d + left;
         if (at_ > kPi + 1e-3f) at_ -= kTurn;
         else if (at_ < -kPi - 1e-3f) at_ += kTurn;
+        return at_;
+    }
+
+private:
+    float at_ = 0, v_ = 0;
+};
+
+// A distance or a height on its way to another (the wheelie camera's place, from the drift camera's and back): the same
+// spring as a look's, so the two arrive together, and like it worked out on every drawn frame. Said by the mod frame by
+// frame it moved in steps, for the mod isn't run on every frame drawn: the twitch as the wheelie camera came on (his
+// report, Dec 28: "the initial change into the wheelie cam ... a little bit of twitchiness").
+class Place {
+public:
+    void set(float to) { at_ = to, v_ = 0; }
+    float at() const { return at_; }
+    // SECONDS: about how long it takes (0: at once). DT: the frame's length, 0 when there was none.
+    float step(float to, float seconds, float dt) {
+        if (!(seconds >= 0.02f)) return set(to), at_;
+        if (!(dt > 0) || !(dt < 1)) return at_;
+        const float k = 4.744f / seconds, x = at_ - to, decay = std::exp(-k * dt), c = v_ + k * x;
+        at_ = to + (x + c * dt) * decay, v_ = (v_ - k * c * dt) * decay;
         return at_;
     }
 

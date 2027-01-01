@@ -21,23 +21,39 @@ return {
   cam_follow_road = true,    -- on a hill the camera keeps its height over the road (false: level in the world)
   cam_reverse = true,        -- backing up from a stop with the brake held, the view swings round to where the car
                              -- goes. false: it stays behind the nose; R3 looks back
+  cam_fit = true,            -- the distance and the height go with the vehicle's size: further back and higher on a
+                             -- truck, a little nearer on a tiny car. What is set is for a normal car
+  cam_walls = true,          -- the camera keeps out of walls, the ground, roofs and big things. Lamp posts and people
+                             -- don't move it. Needs ViceHook 0.32 or newer
+  cam_look_speed = 1.0,      -- the right stick turns the camera all the way round, and a moment after you let go it
+                             -- comes back behind the car. How fast it turns (0.3 to 2.5)
+  cam_aim_speed = 1.0,       -- and how fast with a weapon out (0.3 to 2.5). Then the view is over the roof, and it
+                             -- stays where you aim
+  cam_look_invert = false,   -- true: the stick up looks down
 
-  -- The in-car view: the game's own first person while you drive a car, with your head leaning and looking into the
-  -- slide as Assetto Corsa's NeckFX does. The options are NeckFX's, and so are their values here
+  -- Every camera
+  cam_smooth = 0.45,         -- smooth switching: seconds a change of view takes (0 to 1.5). The views glide into each
+                             -- other, the game's own too as you get in and out. 0: a cut
+
+  -- The in-car view: the game's own first person while you drive a car, with your head moved by the car. As set here it
+  -- is the preset Inertia: the head is a weight on your neck, and it never turns into a bend because the road bends.
+  -- The menu's other presets are Assetto Corsa's NeckFX, whose options the rest of these are
+  neck_inertia = 1,          -- how far the head is thrown by the car's swing (0 to 2). 0: NeckFX's own movement
+  neck_smooth = 1,           -- how softly the head moves (0 to 2)
   neck_slide = true,         -- slide following: the head turns to where the car slides
-  neck_slide_amount = 0.5,   -- how far (0.1 to 1)
-  neck_track = true,         -- track following: it turns into the bend you are on
+  neck_slide_amount = 0.6,   -- how far (0.1 to 1)
+  neck_track = false,        -- track following: it turns into the bend you are on
   neck_track_amount = 0.7,   -- how far (0.3 to 1)
   neck_track_distance = 20,  -- how many metres ahead it looks (10 to 40)
-  neck_steering = 0.7,       -- steering following: with the front wheels (0 to 2), when track following is off
+  neck_steering = 0,         -- steering following: with the front wheels (0 to 2), when track following is off
   neck_lean = 1,             -- how far the head is pushed sideways in a corner (0 to 2; 1 is NeckFX's own)
   neck_tilt = 1,             -- how much the view tilts with that lean (0 to 2)
   neck_push = 1,             -- how far the head goes forward and back under braking and power (0 to 2)
   neck_bumps = 1,            -- how much the head bobs over bumps (0 to 2)
   neck_seat_height = 0,      -- the head higher (+) or lower (-) than the game's seat view, metres (-0.15 to 0.15)
   neck_seat_forward = 0,     -- the head forward (+) or back (-), metres (-0.2 to 0.3)
-  neck_slide_speed = 1,      -- how fast the view follows a slide (0.25 to 4; 1 is NeckFX's own pace)
-  neck_slide_from = 1,       -- how much slide before the view turns (0 to 2; 1 is NeckFX's own, 0 is at once)
+  neck_slide_speed = 1.5,    -- how fast the view follows a slide (0.25 to 4; 1 is NeckFX's own pace)
+  neck_slide_from = 0.75,    -- how much slide before the view turns (0 to 2; 1 is NeckFX's own, 0 is at once)
   neck_track_speed = 1,      -- how fast it turns into a bend (0.25 to 4)
   neck_steer_speed = 1,      -- how fast it follows the front wheels (0.25 to 4)
   neck_view = 1,             -- where the camera sits: 1 the driver's seat, 2 over the hood, 3 ahead of the bumper
