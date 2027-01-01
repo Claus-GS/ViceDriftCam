@@ -9,7 +9,7 @@
 -- D-pad up held for about half a second while driving goes to the next camera: the game's own, the drift chase camera,
 -- the in-car view. A tap of it is the game's (the phone). The plugin tells the two apart (upButton there).
 
-local VERSION = "1.0.1"
+local VERSION = "1.1.0"
 local TAG = "ViceDriftCam"
 local MENU = "ViceDriftCam " .. VERSION  -- the in-game window's title
 
@@ -29,11 +29,17 @@ local DEFAULTS = {
   cam_height = 1.6,          -- metres up, the same above the road on low and high cars
   cam_fov = 62.0,            -- field of view, degrees
   cam_reverse = true,        -- the view swings round while the car is backed up on purpose
-  -- the in-car view: NeckFX's options, with its values
-  neck_slide = true, neck_slide_amount = 0.5, neck_slide_speed = 1, neck_slide_from = 1,
-  neck_track = true, neck_track_amount = 0.7, neck_track_speed = 1,
+  cam_fit = true,            -- the distance and the height go with the vehicle's size
+  cam_walls = true,          -- the chase camera keeps out of walls, roofs and the ground
+  cam_look_speed = 1.0, cam_aim_speed = 1.0,  -- the right stick: looking round, and with a weapon out
+  cam_look_invert = false,   -- config only: the stick up looks down
+  cam_smooth = 0.45,         -- seconds a change of view takes, every camera's (0: a cut)
+  -- the in-car view: the preset Inertia's values; the options are NeckFX's but for the first two
+  neck_inertia = 1, neck_smooth = 1,
+  neck_slide = true, neck_slide_amount = 0.6, neck_slide_speed = 1.5, neck_slide_from = 0.75,
+  neck_track = false, neck_track_amount = 0.7, neck_track_speed = 1,
   neck_track_distance = 20,  -- metres ahead
-  neck_steering = 0.7, neck_steer_speed = 1,                    -- with track following off
+  neck_steering = 0, neck_steer_speed = 1,                      -- with track following off
   neck_lean = 1, neck_tilt = 1, neck_push = 1, neck_bumps = 1,  -- shares of NeckFX's own movement
   neck_view = 1,             -- 1 the driver's seat, 2 over the hood, 3 ahead of the bumper; the places below in metres
   neck_seat_height = 0, neck_seat_forward = 0,
@@ -44,6 +50,8 @@ local DEFAULTS = {
 -- Allowed ranges. The menu's sliders use the same, so opening the menu never changes a value by itself.
 local RANGES = {
   cam_swing = {0, 1}, cam_lag = {1, 12}, cam_distance = {2.5, 12}, cam_height = {0.5, 4}, cam_fov = {40, 100},
+  cam_look_speed = {0.3, 2.5}, cam_aim_speed = {0.3, 2.5}, cam_smooth = {0, 1.5}, neck_inertia = {0, 2},
+  neck_smooth = {0, 2},
   neck_slide_amount = {0.1, 1}, neck_track_amount = {0.3, 1}, neck_track_distance = {10, 40}, neck_steering = {0, 2},
   neck_lean = {0, 2}, neck_tilt = {0, 2}, neck_push = {0, 2}, neck_bumps = {0, 2},
   neck_seat_height = {-0.15, 0.15}, neck_seat_forward = {-0.2, 0.3},
@@ -56,7 +64,7 @@ local CHOICES = {camera = {game = true, chase = true, inside = true}}
 -- What the menu changes, kept with vh.store on top of config.lua's values
 local MENU_KEYS = {}
 for k in pairs(DEFAULTS) do MENU_KEYS[k] = true end
-for _, k in ipairs({"dpad_up", "key_next", "cam_follow_road", "perf_log"}) do
+for _, k in ipairs({"dpad_up", "key_next", "cam_follow_road", "cam_look_invert", "perf_log"}) do
   MENU_KEYS[k] = nil
 end
 
@@ -185,11 +193,12 @@ local NOT_DRIVEN = set({
   "dinghy", "lurepredator", "skivvy", "tao", "blade500", "clarion", "nepa", "rhode", "speeder700gt", "squalo", "azure",
   "seashark", "sedna", "airgator", "seacab", "flatdeck", "pontoon", "calder", "dibnah", "seaenchantress", "shasa",
   "torlan", "yakuruna",
-  "216cstreamer", "buzzard", "dodo", "duster", "duster2", "dzy", "dzy200", "dzy80", "jet", "jet2", "mallard",
-  "mammatus", "maverick", "nimbus", "seasparrow", "shamal", "supervolito", "swift", "volatus",
+  "216cstreamer", "buzzard", "cargobob", "crake", "dodo", "duster", "duster2", "dzy", "dzy200", "dzy80", "jet",
+  "jet2", "lazer", "mallard", "mammatus", "maverick", "nimbus", "polmav", "seasparrow", "shamal", "supervolito",
+  "swift", "valkyrie", "volatus",
   "airmule", "freight", "freightcar", "freightgrain", "metromule", "metrotrain2", "tankercar", "train", "traincar2",
 })
-local QUADS = set({"blast", "blazer", "blazer2", "blazer3", "blazer4", "blazer5", "verus"})
+local QUADS = set({"blazer", "blazer2", "blazer3", "blazer4", "blazer5", "verus"})
 
 -- ---- natives -------------------------------------------------------------------------------------------------------
 
@@ -288,13 +297,13 @@ local function rideKnown(name)
     RIDES = type(t) == "table" and t or {}
   end
   local h = name and RIDES[name]
-  return type(h) == "number" and h == h and h >= 0.1 and h <= 1.5 and h or nil
+  return type(h) == "number" and h == h and h >= 0.1 and h <= 2.5 and h or nil
 end
 
 local function rideTick()
   if S.rideDone or not S.car or not S.onWheels or S.speed > 8 then return end
   local h = try("ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND", S.car, true)
-  if type(h) ~= "number" or h ~= h or h < 0.1 or h > 1.5 then return end
+  if type(h) ~= "number" or h ~= h or h < 0.1 or h > 2.5 then return end
   S.rideAt = S.rideAt or {}
   S.rideAt[#S.rideAt + 1] = h
   if #S.rideAt >= 60 then
@@ -302,7 +311,7 @@ local function rideTick()
     local ride, known = math.floor(S.rideAt[30] * 20 + 0.5) / 20, rideKnown(S.name)
     S.rideDone, S.rideAt = true, nil
     if known and math.abs(ride - known) < 0.075 then return end  -- as remembered, or as good as
-    S.ride = ride
+    S.ride, S.fit = ride, nil
     if S.name then
       RIDES[S.name] = ride
       vh.store.set("ride", RIDES)
@@ -312,8 +321,94 @@ local function rideTick()
   end
 end
 
-local function camH() return cfg.cam_height + RIDE - (S.ride or RIDE) end
-local function aimAt() return {x = 0, y = 0, z = 0.7 + RIDE - (S.ride or RIDE)} end
+-- The same view of every vehicle (cam_fit), a truck's as a car's, with nothing to change by hand. The distance and the
+-- height set are for a usual car, and any car within FIT's usual sizes has exactly
+-- those. Past them the camera goes with the size:
+--   back   how much further the back bumper is from the middle, which the distance is from (so a long truck doesn't
+--          swallow the camera), and the room left behind it as many times bigger as the vehicle looks (its width and
+--          height taken together)
+--   up     the height over the road, and the point looked at, as many times bigger as the roof is higher
+-- The game says a vehicle's box (its lowest and highest corner from its middle). It is asked as the player sits down,
+-- and once more as he drives off: an open door is in the box (a caracara4x4: 3.4 m wide as he got in,
+-- 2.5 with the doors shut), so the smaller of the two is held, and the camera glides to it.
+-- No answer, or an odd one: the camera as set.
+CAM.REFIT_S = 1.3  -- seconds the camera takes to a place measured anew
+CAM.FIT = {TAIL = 2.3, TAIL_MIN = 2.0, TAIL_MAX = 2.5,  -- metres from a usual car's middle to its back bumper
+  ROOF_MIN = 1.15, ROOF_MAX = 1.5,                       -- metres from the road to its roof
+  LOOK_MIN = 1.5, LOOK_MAX = 1.75,                       -- the root of its width times its height
+  MOVING = 3,                                            -- m/s: the doors are shut by then
+  LEAST = 0.85, MOST = 3}                                -- how many times nearer or further at most
+function CAM.fitMeasure(car)
+  S.box, S.fit = nil, nil
+  if not car or S.twoWheels then return end
+  CAM.FIT.boxes = CAM.FIT.boxes or {vh.buffer(16), vh.buffer(16)}
+  local a, b = CAM.FIT.boxes[1], CAM.FIT.boxes[2]
+  if not call("ENTITY::VI_GET_ENTITY_BOUNDING_BOX", car, a, b) then return end
+  local wide, long, tail = b:f32(0) - a:f32(0), b:f32(4) - a:f32(4), -a:f32(4)
+  local low, top = a:f32(8), b:f32(8)
+  -- (a box round the vehicle's own middle, and of a vehicle's size: every comparison is false for a NaN)
+  if not (wide > 0.8 and wide < 12 and long > 1.5 and long < 60 and tail > long * 0.2 and tail < long * 0.8 and
+          low < 0.5 and low > -5 and top > 0 and top - low > 0.5 and top < 25) then
+    vh.log(string.format("%s: %s's size makes no sense (%.1f x %.1f m, %.1f to %.1f up): the camera is as set", TAG,
+      S.name or "this car", wide, long, low, top))
+    return
+  end
+  S.box = {wide = wide, long = long, tail = tail, low = low, top = top}
+end
+-- The second look, on the first frame over FIT.MOVING
+function CAM.fitAgain(now)
+  if S.boxSure or not S.box or not S.speed or S.speed < CAM.FIT.MOVING then return end
+  S.boxSure = true
+  local box, fit = S.box, S.fit
+  CAM.fitMeasure(S.car)
+  local new = S.box
+  if new and (new.wide < box.wide - 0.05 or new.top < box.top - 0.05 or new.long < box.long - 0.05) then
+    S.glideUntil = math.max(S.glideUntil or 0, now + 2 * CAM.REFIT_S * 1000)
+  else
+    S.box, S.fit = box, fit
+  end
+end
+-- How the camera goes with the vehicle driven: {back, look, roof}, or nil for a usual car and with cam_fit off
+function CAM.fit()
+  local box = cfg.cam_fit and S.box
+  if not box then return nil end
+  if S.fit == nil then
+    local F = CAM.FIT
+    local function past(x, least, most) return x < least and x / least or x > most and x / most or 1 end
+    local roof = math.max(box.top + (S.ride or -box.low), 0.5)
+    local tail = box.tail
+    local f = {back = tail > F.TAIL_MAX and tail - F.TAIL_MAX or tail < F.TAIL_MIN and tail - F.TAIL_MIN or 0,
+      look = clamp(past(math.sqrt(box.wide * roof), F.LOOK_MIN, F.LOOK_MAX), F.LEAST, F.MOST),
+      roof = clamp(past(roof, F.ROOF_MIN, F.ROOF_MAX), F.LEAST, F.MOST)}
+    S.fit = (f.back ~= 0 or f.look ~= 1 or f.roof ~= 1) and f or false
+    vh.log(string.format("%s: %s is %.1f m long, %.1f wide and %.1f high: the camera is %s", TAG, S.name or "this car",
+      box.long, box.wide, roof, not S.fit and "as set" or string.format("%.1f m back for %.1f set, and %.1f m over " ..
+      "the road for %.1f", CAM.fitBack(cfg.cam_distance), cfg.cam_distance, CAM.fitUp(cfg.cam_height + RIDE),
+      cfg.cam_height + RIDE)))
+  end
+  return S.fit or nil
+end
+-- A distance from the car's middle, and a height over the road, as set, for the vehicle driven
+function CAM.fitBack(d)
+  local f = CAM.fit()
+  return f and math.max(CAM.FIT.TAIL + f.back + (d - CAM.FIT.TAIL) * f.look, 1.5) or d
+end
+function CAM.fitUp(h)
+  local f = CAM.fit()
+  return f and h * f.roof or h
+end
+
+-- How high its top is over its middle, and how far its roof goes ahead of its middle and behind, metres: for the camera
+-- that keeps out of walls (it slides in over the roof) and for the view that aims over it. A bike's: its rider's head.
+-- 0: not known, and the plugin takes a guess of its own.
+function CAM.camTop() return S.twoWheels and 1.05 or S.box and clamp(S.box.top, 0.3, 12) or 0 end
+function CAM.roofHalf()
+  if S.twoWheels then return 0.4 end
+  local b = S.box
+  return b and b.long * (b.top + (S.ride or RIDE) > 2 and 0.45 or 0.25) or 1.1
+end
+local function camH() return CAM.fitUp(cfg.cam_height + RIDE) - (S.ride or RIDE) end
+local function aimUp() return CAM.fitUp(0.7 + RIDE) - (S.ride or RIDE) end
 
 -- The view's rule. The plugin works it out on every frame drawn (plugin/chasefx.h, number for number); it is worked
 -- out here as well, for the plugin's to begin from. The swing is never further behind its aim than FAR, or past half a
@@ -391,8 +486,7 @@ end
 CAM.DEAD, CAM.DEAD_IN, CAM.DEAD_STILL, CAM.DEAD_QUIET = math.rad(8), 0.8, 0.7, math.rad(2.5)
 CAM.DEAD_TURN = math.rad(8)  -- a second: the nose turning faster than this, the car hasn't settled
 CAM.DEAD_SLIDE = math.rad(6)  -- nor has it while it slides by more than this
-CAM.SIDE, CAM.SIDE_IN, CAM.SIDE_OUT = math.rad(90), 0.6, 0.35  -- the side look: its angle, and the stick past
--- Seconds a look to a side, and the view behind (R3, or backing up), take to swing round.
+-- Seconds the view behind (R3, or backing up) takes to swing round, and any other look.
 CAM.LOOK_S, CAM.BACK_S = 0.3, 0.5
 CAM.DEAD_STRAIGHT, CAM.DEAD_OFF = math.rad(1), math.rad(1)
 function CAM.dead(aim, rate, dt, settled)
@@ -454,20 +548,25 @@ end
 -- The views: the menu's name, the settings that move each, the plugin's number for it.
 CAM.VIEWS = {{"Driver's seat", "neck_seat_height", "neck_seat_forward", 0},
   {"Hood", "neck_hood_height", "neck_hood_forward", 1}, {"Bumper", "neck_bumper_height", "neck_bumper_forward", 2}}
--- Ready-made settings, from the calmest to the keenest: PRESET_KEYS says which value is which. Standard is NeckFX's
--- own.
+-- Ready-made settings: PRESET_KEYS says which value is which. Inertia, the one the mod comes with, is its own: the head
+-- is a weight on the neck, thrown about by the car, and nothing in it looks at the road (plugin/neckfx.h). The others,
+-- from the calmest to the keenest, move as NeckFX does; Standard is NeckFX's own.
 CAM.PRESET_KEYS = {"neck_slide", "neck_slide_amount", "neck_slide_speed", "neck_slide_from", "neck_track",
   "neck_track_amount", "neck_track_speed", "neck_track_distance", "neck_steering", "neck_steer_speed", "neck_lean",
-  "neck_tilt", "neck_push", "neck_bumps"}
+  "neck_tilt", "neck_push", "neck_bumps", "neck_inertia"}
 CAM.PRESETS = {
-  {"Steady",        false, 0.5, 1, 1,     false, 0.7, 1, 20,     0, 1,      0, 0, 0, 0},
-  {"Race",          true, 0.3, 1, 1.5,    true, 0.5, 1, 20,      0.7, 1,    0.5, 0.25, 0.5, 0.5},
-  {"Standard",      true, 0.5, 1, 1,      true, 0.7, 1, 20,      0.7, 1,    1, 1, 1, 1},
-  {"Rally",         true, 0.6, 1.5, 0.75, true, 0.6, 1.5, 15,    0.7, 1,    0.75, 0.5, 0.75, 1.5},
-  {"Drift",         true, 0.8, 2.5, 0.5,  false, 0.7, 1, 20,     1, 1.5,    1, 0.75, 1, 1},
-  {"Drift, sharp",  true, 1, 4, 0,        false, 0.7, 1, 20,     1.2, 2,    1, 1, 1, 1},
+  -- name,          slide: amount, speed, from;  track: amount, speed, metres;  steering, speed;  lean, tilt, push,
+  -- bumps;  inertia
+  {"Inertia",       true, 0.6, 1.5, 0.75, false, 0.7, 1, 20,     0, 1,      1, 1, 1, 1,           1},
+  {"Steady",        false, 0.5, 1, 1,     false, 0.7, 1, 20,     0, 1,      0, 0, 0, 0,           0},
+  {"Race",          true, 0.3, 1, 1.5,    true, 0.5, 1, 20,      0.7, 1,    0.5, 0.25, 0.5, 0.5,  0},
+  {"Standard",      true, 0.5, 1, 1,      true, 0.7, 1, 20,      0.7, 1,    1, 1, 1, 1,           0},
+  {"Rally",         true, 0.6, 1.5, 0.75, true, 0.6, 1.5, 15,    0.7, 1,    0.75, 0.5, 0.75, 1.5, 0},
+  {"Drift",         true, 0.8, 2.5, 0.5,  false, 0.7, 1, 20,     1, 1.5,    1, 0.75, 1, 1,        0},
+  {"Drift, sharp",  true, 1, 4, 0,        false, 0.7, 1, 20,     1.2, 2,    1, 1, 1, 1,           0},
 }
 CAM.PRESET_TIPS = {
+  {"Preset: Inertia", "Swings by inertia and with a slide, never with the road"},
   {"Preset: Steady", "A fixed view: nothing turns or moves"},
   {"Preset: Race", "Calm: a little look into the bend, little movement"},
   {"Preset: Standard", "NeckFX's own values"},
@@ -479,7 +578,7 @@ CAM.PRESET_TIPS = {
 }
 -- Each preset keeps what the player changed in it: SEL is the chosen one, OWN[its name] the values that differ from
 -- the built-in ones, in the store under "presets".
-CAM.PRE = {own = {}, sel = 3, SURE = 3000}
+CAM.PRE = {own = {}, sel = 1, SURE = 3000}
 CAM.PRESET_KEY = {}
 for k, key in ipairs(CAM.PRESET_KEYS) do CAM.PRESET_KEY[key] = k end
 function CAM.presetSame(a, b)
@@ -497,7 +596,7 @@ end
 function CAM.presetSave()
   local own, any = {}, false
   for name, t in pairs(CAM.PRE.own) do own[name], any = t, true end
-  vh.store.set("presets", {sel = CAM.PRESETS[CAM.PRE.sel][1], own = any and own or nil})
+  vh.store.set("presets", {sel = CAM.PRESETS[CAM.PRE.sel][1], own = any and own or nil, inertia = true})
 end
 
 function CAM.presetOwn()
@@ -546,6 +645,8 @@ function CAM.presetLoad()
       if not least or n < least then P.sel, least = i, n end
     end
   end
+  -- (kept by a version from before there was Inertia: the preset chosen then stays the one, with its own values)
+  if type(t) == "table" and t.inertia ~= true then return CAM.presetSet(P.sel) end
   CAM.presetOwn()
 end
 
@@ -597,13 +698,14 @@ function CAM.insideTick(now)
       if player and try("PLAYER::IS_PLAYER_FREE_AIMING", player) == true then look = 0 end
     end
   end
-  if look ~= I.look or not I.sentAt or now - I.sentAt >= 200 then
-    I.look, I.sentAt = look, now
-    local view = CAM.VIEWS[cfg.neck_view] or CAM.VIEWS[1]
+  local view = CAM.VIEWS[cfg.neck_view] or CAM.VIEWS[1]
+  if look ~= I.look or view ~= I.view or not I.sentAt or now - I.sentAt >= 200 then
+    I.look, I.view, I.sentAt = look, view, now
     vh.emit("vicedriftcam:neck", {["in"] = 1, look = look, slide = cfg.neck_slide and cfg.neck_slide_amount or 0,
       track = cfg.neck_track and cfg.neck_track_amount or 0, steer = cfg.neck_track and 0 or cfg.neck_steering,
       far = cfg.neck_track_distance, lean = cfg.neck_lean, tilt = cfg.neck_tilt, push = cfg.neck_push,
-      bumps = cfg.neck_bumps, up = cfg[view[2]], fwd = cfg[view[3]], view = view[4],
+      inertia = cfg.neck_inertia, smooth = cfg.neck_smooth, bumps = cfg.neck_bumps,
+      up = cfg[view[2]], fwd = cfg[view[3]], view = view[4],
       sspeed = cfg.neck_slide_speed, from = cfg.neck_slide_from, tspeed = cfg.neck_track_speed,
       stspeed = cfg.neck_steer_speed})
   end
@@ -644,8 +746,9 @@ function CAM.oneWhy()
   if O.cant then return "not placed, see the log", O.cant end
 end
 
--- SW: this side's swing (its yaw and turning speed). SNAP: a held look's angle, or nil.
-function CAM.one(now, sw, snap)
+-- SW: this side's swing (its yaw and turning speed). SNAP: a held look's angle, or nil. SX, SY, ORB: the right stick
+-- and what it is for (CAM.orbitSay).
+function CAM.one(now, sw, snap, sx, sy, orb)
   local O = CAM.ONE
   if not CAM.oneOk() or O.dead then
     if S.one then camOff() end
@@ -676,7 +779,11 @@ function CAM.one(now, sw, snap)
   end
   m.yaw, m.rate, m.look, m.anew = wrap(sw.y + (snap or 0)), sw.v, snap or 0, O.anew
   m.looks = S.lookS or CAM.LOOK_S  -- (seconds the view takes to swing round to a look, or back from it)
-  m.dist, m.height, m.aim, m.fov = cfg.cam_distance, camH(), aimAt().z, cfg.cam_fov
+  m.glide = S.glideUntil and now < S.glideUntil and CAM.REFIT_S or 0  -- (and to a new distance and height)
+  m.dist, m.height, m.aim, m.fov = CAM.fitBack(cfg.cam_distance), camH(), aimUp(), cfg.cam_fov
+  m.walls, m.top, m.half = cfg.cam_walls and 1 or 0, CAM.camTop(), CAM.roofHalf()
+  m.sx, m.sy, m.orb = sx, sy, orb
+  if orb then CAM.orbitTune(m) end
   m.gx, m.gy, m.tvx, m.tvy = G and G.x or 0, G and G.y or 0, S.tvx or 0, S.tvy or 0
   m.swing, m.lag, m.ease, m.far = cfg.cam_swing, cfg.cam_lag, CAM.EASE_AIM, CAM.FAR
   m.dead, m.din, m.still, m.quiet = CAM.DEAD, CAM.DEAD_IN, CAM.DEAD_STILL, CAM.DEAD_QUIET
@@ -714,21 +821,97 @@ function CAM.one(now, sw, snap)
   end
 end
 
+-- ---- the player's own look, and his aim ----------------------------------------------------------------------------
+
+-- The right stick turns the chase camera all the way round, up and down (plugin/orbitfx.h has the rule and its numbers;
+-- it runs on every frame drawn). This side says what the stick is for:
+--   0  not the player's now: R3 looks behind, and the view goes there
+--   1  looking round
+--   2  a weapon is out: slower, and seen over the roof, so that the middle of the picture isn't on the player's own car
+--   3  it is fired or aimed: the view stays put in the world for as long as that goes on
+-- The weapon comes out, goes away and is picked with L1 as the game has it. While L1 is held to pick, the stick is the
+-- wheel's (unless a shot is fired). The in-car view turns and aims the same way with a weapon out.
+CAM.ORBIT = {WHEEL_MS = 150, LOOK_MS = 200, word = {}, made = {},
+  BUILT = {oyaw = 170, opitch = 95, ogunyaw = 75, ogunpitch = 45, oboost = 65}}
+-- The weapon that is out, or nil. A weapon object in the hand is one, whatever the game says of a holster: at the wheel
+-- it says "holstered" of a pistol held out in plain view.
+function CAM.weaponOut(me)
+  local function hash(h) return math.type(h) == "integer" and h & 0xFFFFFFFF or 0 end
+  local bare = hash(try("WEAPON::_GET_DEFAULT_UNARMED_WEAPON_HASH", me))
+  if bare == 0 then bare = hash(vh.joaat("WEAPON_UNARMED")) end
+  local held = hash(try("WEAPON::_GET_PED_CURRENT_HELD_WEAPON", me))
+  local holstered = try("WEAPON::_IS_PED_CURRENT_WEAPON_HOLSTERED", me)
+  local thing = try("WEAPON::GET_CURRENT_PED_WEAPON_ENTITY_INDEX", me, 0)
+  thing = thing ~= nil and thing ~= 0 and thing ~= false
+  return held ~= 0 and held ~= bare and (thing or holstered ~= true) or thing and holstered == false
+end
+-- Is a weapon out, and is it being fired? Asked of the game five times a second, with one of the mod's cameras up.
+function CAM.gunTick(me, now, pad)
+  local O = CAM.ORBIT
+  if not pad or not (cfg.drift_cam and S.camOk) or CAM.phoneOpen() then  -- (the mouse doesn't turn these cameras)
+    O.out, O.fires, O.at, O.lbAt = nil, nil, nil, nil
+    return
+  end
+  if pad.lb ~= true then O.lbAt = nil elseif not O.lbAt then O.lbAt = now end
+  if O.at and now - O.at < O.LOOK_MS and O.car == S.car then return end
+  O.at, O.car = now, S.car
+  O.out = CAM.weaponOut(me) or nil
+  O.fires = O.out and try("PED::IS_PED_SHOOTING", me) == true or nil
+end
+-- What the plugin is told: the stick (right, up) and what it is for
+function CAM.orbitSay(pad, now, behind)
+  local O = CAM.ORBIT
+  if behind then return 0, 0, 0 end
+  local mode = O.out and ((pad and pad.rb == true or O.fires) and 3 or 2) or 1
+  local wheel = O.lbAt and now - O.lbAt >= O.WHEEL_MS and mode ~= 3
+  if not pad or S.navLook or wheel then return 0, 0, mode end  -- (the stick is the game's: the view stays put)
+  local sx, sy = tonumber(pad.rx) or 0, tonumber(pad.ry) or 0
+  return sx, cfg.cam_look_invert and -sy or sy, mode
+end
+-- The speeds as the menu has them, into the word M
+function CAM.orbitTune(m)
+  for k, v in pairs(CAM.ORBIT.BUILT) do
+    m[k] = v * ((k == "oyaw" or k == "opitch") and cfg.cam_look_speed or cfg.cam_aim_speed)
+  end
+end
+-- The plugin is told of a weapon out in the in-car view, on every frame while it is, and once as it is away.
+function CAM.insideAim(pad, now)
+  local O = CAM.ORBIT
+  local on = O.out and CAM.IN.want
+  if not on and not O.saying then return end
+  O.saying = on or nil
+  local m = O.word
+  m.orb, m.sx, m.sy = 0, 0, 0
+  if on then
+    m.sx, m.sy, m.orb = CAM.orbitSay(pad, now, false)
+    m.top = CAM.camTop()
+  end
+  CAM.orbitTune(m)
+  vh.emit("vicedriftcam:aim", m)
+end
+
+-- Smooth switching: from one view to the next the picture glides. The plugin does it, on the finished frame of every
+-- view there is (plugin/glidefx.h). This side says how long a glide takes: as the plugin says hello, when it changes,
+-- and every two seconds in a car (the menu puts settings back without a word when it is closed with the pad).
+CAM.SMOOTH = {EVERY = 2000}
+function CAM.smoothTick(now)
+  local M = CAM.SMOOTH
+  if S.plugin ~= true or (cfg.cam_smooth == M.sent and (not S.car or now - M.at < M.EVERY)) then return end
+  M.sent, M.at = cfg.cam_smooth, now
+  vh.emit("vicedriftcam:smooth", {s = cfg.cam_smooth, walls = 0})
+end
+
 -- The chase camera on this side: whether it may show, the looks, this side's swing, and the word to the plugin. It
--- stands aside for the phone and for the game's wheel (L1 held).
+-- stands aside for the phone.
 local function camTick(pos, fv, dt, pad, now)
   if not (cfg.drift_cam and S.camOk and pos and fv) then
     if S.one then camOff() end
     return
   end
-  local wheel = pad and pad.lb == true
-                and not S.nav  -- (in the game's Quick Navigation L1 is no wheel: CAM.navTick)
-  if wheel then S.wheelSince = S.wheelSince or now else S.wheelSince = nil end
-  local phone = CAM.phoneOpen()
-  if phone or (S.wheelSince and now - S.wheelSince >= 150) then
+  if CAM.phoneOpen() then
     if S.one then
       camOff()
-      if phone and not S.phoneSaid then
+      if not S.phoneSaid then
         S.phoneSaid = true
         vh.log(TAG .. ": the phone is open: the drift camera stands aside until it closes")
       end
@@ -738,6 +921,7 @@ local function camTick(pos, fv, dt, pad, now)
   elseif S.phoneAside then
     S.phoneAside, S.camWait = false, nil  -- straight back
   end
+  CAM.fitAgain(now)
   local fl = math.sqrt(fv.x * fv.x + fv.y * fv.y)
   if fl < 0.1 then return end
   local fx, fy = fv.x / fl, fv.y / fl
@@ -747,12 +931,6 @@ local function camTick(pos, fv, dt, pad, now)
     S.noseRate = (S.noseRate or 0) + (rate - (S.noseRate or 0)) * math.min(1, dt * 10)
   end
   S.prevNose = nose
-  local sx = pad and not S.navLook and pad.rx or 0  -- (an arrow held: the stick is the game's, CAM.navTick)
-  if math.abs(sx) >= CAM.SIDE_IN then
-    S.side = sx > 0 and -1 or 1  -- (stick left shows the left side)
-  elseif math.abs(sx) < CAM.SIDE_OUT then
-    S.side = 0
-  end
   if not S.one and not camAllowed(now) then return end
   local tw, slide = swingTarget(nose, S.tvx, S.tvy)
   tw = CAM.dead(tw, 0, dt, math.abs(slide) < CAM.DEAD_SLIDE and math.abs(S.noseRate or 0) < CAM.DEAD_TURN)
@@ -776,9 +954,9 @@ local function camTick(pos, fv, dt, pad, now)
   end
   local r3 = pad ~= nil and pad.rs == true and not S.comboSince and not S.navLook and not CAM.LOOK.both
   local behind = r3 ~= (S.autoBack == true)
-  local snap = behind and math.pi or (S.side or 0) ~= 0 and S.side * CAM.SIDE or nil
+  local snap = behind and math.pi or nil
   if snap ~= S.snap or not S.lookS then
-    S.lookS = (behind or S.snap == math.pi) and CAM.BACK_S or CAM.LOOK_S
+    S.lookS = (behind or S.snap) and CAM.BACK_S or CAM.LOOK_S
     S.snap = snap
   end
   local sw = S.swing
@@ -798,7 +976,7 @@ local function camTick(pos, fv, dt, pad, now)
     local far = wrap(tw - sw.y)  -- (CAM.FAR: carried along from there)
     if math.abs(far) > CAM.FAR then sw.y = wrap(tw - (far > 0 and CAM.FAR or -CAM.FAR)) end
   end
-  CAM.one(now, sw, snap)
+  CAM.one(now, sw, snap, CAM.orbitSay(pad, now, r3))
 end
 
 -- ---- the plugin, a pause, a shop -----------------------------------------------------------------------------------
@@ -871,8 +1049,7 @@ function CAM.navTick(pad)
   elseif S.navFree == nil then
     S.navFree = pad.lb ~= true
   end
-  S.nav = S.navFree == true or nil  -- L1 is no wheel then
-  S.navLook = S.nav or side or nil  -- no look from the stick or R3
+  S.navLook = S.navFree == true or side or nil  -- no look from the stick or R3
 end
 
 -- ---- which camera --------------------------------------------------------------------------------------------------
@@ -973,6 +1150,8 @@ local function setUp(car, me)
   S.tvx, S.tvy, S.prevNose, S.noseRate, S.autoBack, S.backSince, S.stillSince, S.stopped =
     0, 0, nil, 0, false, nil, nil, nil
   S.ride, S.rideDone, S.rideAt = rideKnown(name), false, nil
+  S.boxSure, S.glideUntil = false, nil
+  CAM.fitMeasure(car)
   S.ready = true
 end
 
@@ -1045,6 +1224,7 @@ local function tick(now, dt)
   CAM.navTick(pad)
   standAside(now, car, speed, pad)
   gradeTick(pos, dt)
+  CAM.gunTick(me, now, pad)
   CAM.IN.want = cfg.cam_inside and S.camOk and not S.twoWheels and not S.aside
   do
     -- the in-car view just left, the game in first person at the plugin's asking: the chase camera waits for the
@@ -1062,6 +1242,7 @@ local function tick(now, dt)
     rideTick()
     camTick(pos, fv, S.camDt or dt, pad, now)
   end
+  CAM.insideAim(pad, now)
   if cfg.perf_log then CAM.perf() end
 end
 
@@ -1094,7 +1275,9 @@ end
 -- ---- the menu ------------------------------------------------------------------------------------------------------
 
 local STEPS = {
-  cam_swing = 0.05, cam_lag = 0.5, cam_distance = 0.25, cam_height = 0.1, cam_fov = 1, neck_track_distance = 5,
+  cam_look_speed = 0.1, cam_aim_speed = 0.1, cam_smooth = 0.05,
+  cam_swing = 0.05, cam_lag = 0.5, cam_distance = 0.25, cam_height = 0.1, cam_fov = 1,
+  neck_track_distance = 5,
   neck_seat_height = 0.01, neck_seat_forward = 0.01, neck_hood_height = 0.05, neck_hood_forward = 0.05,
   neck_bumper_height = 0.05, neck_bumper_forward = 0.05,
 }
@@ -1137,7 +1320,7 @@ end
 CAM.TIPS = {
   {"Camera:", "Hold D-pad up while driving to change it"},
   {"Drift camera settings >", "How the drift camera sits and swings"},
-  {"In-car view settings >", "The view, presets, following, head and position"},
+  {"In-car view settings >", "Seat, hood or bumper, and how the head moves"},
   {"Menu buttons:", "Two buttons, held together, open and close this"},
   {"Menu key:", "Press this row, then the new key"},
   {"Reset everything", "Every setting and preset back to config.lua"},
@@ -1147,6 +1330,13 @@ CAM.TIPS = {
   {"Swing speed", "How quickly the camera follows a slide"},
   {"Swing", "How far the camera swings out in a slide"},
   {"Distance", "How far behind the car the camera sits"},
+  {"Fit to vehicle", "Further back and higher on a truck"},
+  {"Swing and look >", "How it swings in a slide, and the right stick"},
+  {"Look speed", "How fast the right stick turns the camera"},
+  {"Aim speed", "The same with a weapon out"},
+  {"Smooth switching", "Views glide into each other. 0: they cut"},
+  {"Smoothing %", "How softly the head moves. 0: as NeckFX"},
+  {"Inertia %", "How far the car's swing throws the head"},
   {"Height", "How high above the car the camera sits"},
   {"Field of view", "Wider shows more and feels faster"},
   {"Reverse view", "The view turns round while you back up"},
@@ -1221,19 +1411,27 @@ function CAM.sure(where, says, ask)
 end
 
 -- The pages: the main one, one for each camera, and the in-car view's two under its own
-CAM.PAGES = {camera = "DRIFT CAMERA", inside = "IN-CAR VIEW", inside_follow = "IN-CAR VIEW: FOLLOWING",
+CAM.PAGES = {camera = "DRIFT CAMERA", swing = "DRIFT CAMERA: SWING AND LOOK", inside = "IN-CAR VIEW",
+  inside_follow = "IN-CAR VIEW: FOLLOWING",
   inside_head = "IN-CAR VIEW: HEAD AND POSITION"}
-CAM.PARENT = {inside_follow = "inside", inside_head = "inside"}
-CAM.PAGE_ROWS = {main = 10, camera = 8, inside = 8, inside_follow = 10, inside_head = 8}  -- about what's under
+CAM.PARENT = {swing = "camera", inside_follow = "inside", inside_head = "inside"}
+-- (about what's under the value on each page)
+CAM.PAGE_ROWS = {main = 11, camera = 9, swing = 8, inside = 9, inside_follow = 10, inside_head = 9}
 function CAM.menuPage(page)
   vh.ui.label(CAM.PAGES[page], CAM.UI.SUN)
   if page == "camera" then
-    slider("cam_swing", "Swing")
-    slider("cam_lag", "Swing speed")
     slider("cam_distance", "Distance")
     slider("cam_height", "Height")
+    checkbox("cam_fit", "Fit to vehicle")
     slider("cam_fov", "Field of view")
+    checkbox("cam_walls", "Avoid walls")
+    if vh.ui.button("Swing and look >") then CAM.menuGo("swing") end
+  elseif page == "swing" then
+    slider("cam_swing", "Swing")
+    slider("cam_lag", "Swing speed")
     checkbox("cam_reverse", "Reverse view")
+    slider("cam_look_speed", "Look speed")
+    slider("cam_aim_speed", "Aim speed")
   elseif page == "inside" then
     if CAM.IN.told then vh.ui.label("Not working: ViceHook.log says why", WARN) end
     do  -- where the camera sits
@@ -1241,16 +1439,26 @@ function CAM.menuPage(page)
       local pick = math.floor(vh.ui.slider("View: " .. CAM.VIEWS[was][1], was, 1, #CAM.VIEWS, 1) + 0.5)
       if pick ~= was and CAM.VIEWS[pick] then keep("neck_view", pick) end
     end
-    do  -- ready-made settings, the calmest first; each keeps what the player changed in it ("yours")
+    if cfg.neck_view ~= 1 then  -- (the hood and the bumper are fixed to the car: where they sit is all there is to set)
+      vh.ui.label("Fixed to the car", DIM)
+      if cfg.neck_view == 2 then
+        slider("neck_hood_height", "Hood view height")
+        slider("neck_hood_forward", "Hood view forward")
+      else
+        slider("neck_bumper_height", "Bumper view height")
+        slider("neck_bumper_forward", "Bumper view forward")
+      end
+    else  -- ready-made settings; each keeps what the player changed in it ("yours")
       local was = CAM.PRE.sel
       local name = CAM.PRESETS[was][1]
       local pick = math.floor(vh.ui.slider("Preset: " .. name .. (CAM.PRE.own[name] and " (yours)" or ""), was, 1,
         #CAM.PRESETS, 1) + 0.5)
       if pick ~= was and CAM.PRESETS[pick] then CAM.presetSet(pick) end
+      CAM.percent("neck_smooth", "Smoothing %")
+      if vh.ui.button("Following >") then CAM.menuGo("inside_follow") end
+      if vh.ui.button("Head and position >") then CAM.menuGo("inside_head") end
+      if CAM.sure(CAM.PRE, "Reset presets to default", "Sure? Press again") then CAM.presetReset() end
     end
-    if vh.ui.button("Following >") then CAM.menuGo("inside_follow") end
-    if vh.ui.button("Head and position >") then CAM.menuGo("inside_head") end
-    if CAM.sure(CAM.PRE, "Reset presets to default", "Sure? Press again") then CAM.presetReset() end
   elseif page == "inside_follow" then
     checkbox("neck_slide", "Slide following")
     if cfg.neck_slide then
@@ -1267,15 +1475,8 @@ function CAM.menuPage(page)
       CAM.percent("neck_steering", "Steering following")
       CAM.percent("neck_steer_speed", "Steering speed %")
     end
-  elseif cfg.neck_view == 2 then
-    vh.ui.label("The hood view: fixed to the car", DIM)
-    slider("neck_hood_height", "Hood view height")
-    slider("neck_hood_forward", "Hood view forward")
-  elseif cfg.neck_view == 3 then
-    vh.ui.label("The bumper view: fixed to the car", DIM)
-    slider("neck_bumper_height", "Bumper view height")
-    slider("neck_bumper_forward", "Bumper view forward")
   else
+    CAM.percent("neck_inertia", "Inertia %")
     CAM.percent("neck_lean", "Lean in corners %")
     CAM.percent("neck_tilt", "Head tilt %")
     CAM.percent("neck_push", "Braking and power %")
@@ -1284,7 +1485,9 @@ function CAM.menuPage(page)
     slider("neck_seat_forward", "Seat forward")
   end
   if vh.ui.button("Back") then CAM.menuBack() end
-  CAM.tip(page == "inside" and CAM.PRESET_TIPS or nil)
+  local walls = cfg.cam_walls and S.walls == false
+  CAM.tip(page == "inside" and CAM.PRESET_TIPS or
+    {{"Avoid walls", walls and "Needs ViceHook 0.32 or newer" or "It stays out of walls, roofs and the ground"}})
 end
 
 -- The menu's own buttons and key, changed on the main page: press the row, then the new ones. BTN.on is the setting
@@ -1445,6 +1648,7 @@ function CAM.mainPage()
     vh.ui.label("Camera: " .. CAM.CAMERAS[was][2])
     vh.ui.label("Drift camera settings >")
     vh.ui.label("In-car view settings >")
+    vh.ui.label("Smooth switching")
     CAM.btnRows()
     vh.ui.separator()
     vh.ui.label("Reset everything")
@@ -1461,6 +1665,7 @@ function CAM.mainPage()
   end
   if vh.ui.button("Drift camera settings >") then CAM.menuGo("camera") end
   if vh.ui.button("In-car view settings >") then CAM.menuGo("inside") end
+  slider("cam_smooth", "Smooth switching")
   CAM.btnRows()
   vh.ui.separator()
   if CAM.sure(CAM.ROWS, "Reset everything", "Sure? Reset everything") then
@@ -1865,6 +2070,7 @@ vh.on_frame(function()
   if ok then ok, err = pcall(padMenu, now) end
   if ok then ok, err = pcall(tick, now, dt) end
   if ok then ok, err = pcall(CAM.insideTick, now) end
+  if ok then ok, err = pcall(CAM.smoothTick, now) end
   if ok and (S.paused or S.shy) then CAM.menuShut() end
   if ok and S.menuOpen then
     S.drew = true
@@ -1889,6 +2095,8 @@ end)
 function CAM.leave()
   pcall(camOff)
   pcall(vh.emit, "vicedriftcam:neck", {["in"] = 0, look = 0})
+  pcall(vh.emit, "vicedriftcam:smooth", {s = 0, walls = 0})
+  CAM.SMOOTH.sent = nil
   pcall(sendState, vh.ticks(), 0, 0)
   if S.menuOpen then pcall(vh.ui.focus, nil) end
 end
@@ -1946,7 +2154,8 @@ vh.on("menu_closed", function() S.viceMenu = false end)
 vh.on("vicedriftcam:next", function() S.wantNext = "D-pad up" end)
 vh.on("vicedriftcam:plugin", function(_, v)
   local first, info = S.plugin ~= true, type(v) == "table" and v or {}
-  S.plugin, S.hooked = true, info.hooked == true
+  S.plugin, S.hooked, S.walls = true, info.hooked == true, info.walls
+  CAM.SMOOTH.sent = nil  -- (it may be a new one: told how long a glide takes)
   local other = type(info.other) == "string" and info.other ~= "" and info.other or nil
   if other and not S.other then  -- (that mod has the same cameras: the plugin's otherMod)
     CAM.leave()

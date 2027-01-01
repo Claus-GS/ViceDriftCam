@@ -35,8 +35,10 @@ end)
 
 test("every page opens, and opening them changes no setting", function()
   local w = drive()
-  for _, way in ipairs({{"Drift camera settings >", "Swing speed"}, {"In-car view settings >", "Following >"},
-                        {"In-car view settings >", "Following >", "Track distance"},
+  for _, way in ipairs({{"Drift camera settings >", "Fit to vehicle"},
+                        {"Drift camera settings >", "Swing and look >", "Aim speed"},
+                        {"In-car view settings >", "Following >"},
+                        {"In-car view settings >", "Following >", "Steering speed %"},
                         {"In-car view settings >", "Head and position >", "Seat height"}}) do
     fake.press("F12")
     w.step(5, 0.6)
@@ -165,4 +167,18 @@ test("the menu's key is changed in the menu; keys with other work are refused; E
   ok(w.click("Reset everything"))
   ok(w.click("Sure? Reset everything"))
   eq(row(w, "Menu key"), "Menu key: F12", "reset")
+end)
+
+test("the presets begin with Inertia, and the hood and the bumper have no preset", function()
+  local w = drive()
+  fake.press("F12")
+  w.step(5, 0.6)
+  ok(w.click("In-car view settings >"))
+  ok(w.has("Inertia"), "Inertia as it comes") ok(w.has("Smoothing %"), "how softly the head moves")
+  fake.reset()
+  w = drive({config = H.with({neck_view = 2})})
+  fake.press("F12")
+  w.step(5, 0.6)
+  ok(w.click("In-car view settings >"))
+  ok(w.has("Hood view height") and not w.has("Following >") and not w.has("Smoothing %"), "only where it sits")
 end)

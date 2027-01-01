@@ -44,12 +44,36 @@ echo "== plugin hook test"
 mkdir -p build
 g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-function -I plugin/test -I plugin plugin/test/hook_test.cpp -o build/hook_test
 build/hook_test | tail -n 1
+# (the glide runs on the finished frame, which ViceUnleashed's air camera has its hand on: the same file is in here,
+# and its camera for aircraft is never asked for)
+echo "== the finished frame's tests"
+AIR=(-DVF_PLUGIN='"ViceDriftCam.asi"' -DVF_EVENTS='"vicedriftcam:air_"' -DVF_WHAT='"the finished frame"')
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror plugin/flight/test/rule_test.cpp -o build/rule_test
+build/rule_test | tail -n 1
+echo "== the in-car view's head, by itself"
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -I plugin plugin/test/neck_test.cpp -o build/neck_test
+build/neck_test | tail -n 1
+echo "== the rider's view on a bike, by itself"
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -I plugin plugin/test/rider_test.cpp -o build/rider_test
+build/rider_test | tail -n 1
+echo "== the glide between views' test"
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -I plugin plugin/test/glide_test.cpp -o build/glide_test
+build/glide_test | tail -n 1
+echo "== the player's own look and his aim, by themselves"
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -I plugin plugin/test/orbit_test.cpp -o build/orbit_test
+build/orbit_test | tail -n 1
+echo "== the camera and the world, by itself"
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -I plugin plugin/test/room_test.cpp -o build/room_test
+build/room_test | tail -n 1
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-function -I plugin/flight/test -I plugin \
+  plugin/flight/test/hook_test.cpp -o build/flight_test
+build/flight_test | tail -n 1
 
 # ---- the plugin
 echo "== ViceDriftCam.asi"
 "$WINDRES" -I plugin plugin/ViceDriftCam.rc -O coff -o build/ViceDriftCam.res.o
-"$CXX" -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -shared -static -I plugin -static-libgcc -static-libstdc++ -s \
-  -o build/ViceDriftCam.asi plugin/ViceDriftCam.cpp build/ViceDriftCam.res.o \
+"$CXX" -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -shared -static -static-libgcc -static-libstdc++ -s \
+  "${AIR[@]}" -I plugin -o build/ViceDriftCam.asi plugin/ViceDriftCam.cpp plugin/flight/ViceFlight.cpp build/ViceDriftCam.res.o \
   -Wl,--no-insert-timestamp,--exclude-all-symbols
 imports=$(x86_64-w64-mingw32-objdump -p build/ViceDriftCam.asi | sed -n 's/^\tDLL Name: //p' | sort | tr '\n' ' ')
 [ "$imports" = "KERNEL32.dll msvcrt.dll " ] || { echo "unexpected imports: $imports" >&2; exit 1; }
