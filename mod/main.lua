@@ -486,8 +486,17 @@ end
 CAM.DEAD, CAM.DEAD_IN, CAM.DEAD_STILL, CAM.DEAD_QUIET = math.rad(8), 0.8, 0.7, math.rad(2.5)
 CAM.DEAD_TURN = math.rad(8)  -- a second: the nose turning faster than this, the car hasn't settled
 CAM.DEAD_SLIDE = math.rad(6)  -- nor has it while it slides by more than this
--- Seconds the view behind (R3, or backing up) takes to swing round, and any other look.
-CAM.LOOK_S, CAM.BACK_S = 0.3, 0.5
+CAM.LOOK_S = 0.3  -- seconds any look but the view behind takes to swing round
+-- The view behind (R3, or backing up) takes as long as Smooth switching says, times TIMES: 0.79 s at its usual 0.45 s,
+-- and half a second with that at 0. The way back sets off in the frame R3 is let go of and is a little quicker. The
+-- plugin lets it take hold bit by bit ("soft": plugin/chasefx.h). In the in-car view the game itself looks behind, and
+-- the glide goes round to there at the same pace (CAM.smoothTick).
+CAM.BEHIND = {TIMES = 1.75, LEAST = 0.5, MOST = 1.6, BACK = 0.85}
+function CAM.behindS(back)
+  local B = CAM.BEHIND
+  local s = clamp((tonumber(cfg.cam_smooth) or 0) * B.TIMES, B.LEAST, B.MOST)
+  return back and math.max(s * B.BACK, B.LEAST) or s
+end
 CAM.DEAD_STRAIGHT, CAM.DEAD_OFF = math.rad(1), math.rad(1)
 function CAM.dead(aim, rate, dt, settled)
   if not S.one or not S.holdAt then
@@ -779,6 +788,7 @@ function CAM.one(now, sw, snap, sx, sy, orb)
   end
   m.yaw, m.rate, m.look, m.anew = wrap(sw.y + (snap or 0)), sw.v, snap or 0, O.anew
   m.looks = S.lookS or CAM.LOOK_S  -- (seconds the view takes to swing round to a look, or back from it)
+  m.soft = S.lookSoft and 1 or 0  -- (the look behind, and back from there: it takes hold bit by bit)
   m.glide = S.glideUntil and now < S.glideUntil and CAM.REFIT_S or 0  -- (and to a new distance and height)
   m.dist, m.height, m.aim, m.fov = CAM.fitBack(cfg.cam_distance), camH(), aimUp(), cfg.cam_fov
   m.walls, m.top, m.half = cfg.cam_walls and 1 or 0, CAM.camTop(), CAM.roofHalf()
@@ -832,7 +842,10 @@ end
 -- The weapon comes out, goes away and is picked with L1 as the game has it. While L1 is held to pick, the stick is the
 -- wheel's (unless a shot is fired). The in-car view turns and aims the same way with a weapon out.
 CAM.ORBIT = {WHEEL_MS = 150, LOOK_MS = 200, word = {}, made = {},
-  BUILT = {oyaw = 170, opitch = 95, ogunyaw = 75, ogunpitch = 45, oboost = 65}}
+  BUILT = {oyaw = 170, opitch = 95, ogunyaw = 75, ogunpitch = 45, oboost = 65},
+  -- (CAM.orbitSay, of the stick's way: at rest, and pushed for a look. On the way back from a look behind, and HOME_MS
+  -- more, a look of his own is a push of OVER for PUSH_MS. No frame counts for more than PAUSE_MS of it)
+  REST = 0.12, TAKE = 0.25, OVER = 0.5, PUSH_MS = 250, HOME_MS = 250, PAUSE_MS = 100, clicks = 0}
 -- The weapon that is out, or nil. A weapon object in the hand is one, whatever the game says of a holster: at the wheel
 -- it says "holstered" of a pistol held out in plain view.
 function CAM.weaponOut(me)
@@ -858,14 +871,46 @@ function CAM.gunTick(me, now, pad)
   O.out = CAM.weaponOut(me) or nil
   O.fires = O.out and try("PED::IS_PED_SHOOTING", me) == true or nil
 end
--- What the plugin is told: the stick (right, up) and what it is for
+-- What the plugin is told: the stick (right, up) and what it is for. BEHIND: R3 is held, and looks behind.
+-- R3 is clicked with the thumb that has the stick, and the stick isn't still as it is let go of. Any push is a look of
+-- his own to the plugin, and that holds the view where it is, behind him or half way back, for a second or two, and
+-- standing still for good. So until the view is ahead again the stick does nothing, unless it is pushed well over and
+-- held there. And at any time a look begins with a push that turns the view: a thumb that only lies on the stick tips
+-- it by 0.1 or 0.15, which turns nothing, but it held the view in the world while the car turned away under it. Nor
+-- does a shot on the way back hold the view where it has got to: it does once that is ahead again.
 function CAM.orbitSay(pad, now, behind)
   local O = CAM.ORBIT
-  if behind then return 0, 0, 0 end
-  local mode = O.out and ((pad and pad.rb == true or O.fires) and 3 or 2) or 1
+  local sx, sy = pad and tonumber(pad.rx) or 0, pad and tonumber(pad.ry) or 0
+  local over = (sx * sx + sy * sy) ^ 0.5
+  if behind then
+    O.clicked, O.last, O.tilt, O.most, O.tipped, O.pushed, O.back = true, now, over, 0, 0, 0, 0
+    return 0, 0, 0
+  end
+  if O.clicked then
+    -- (the game's pause, with a look behind under it: the view comes back only once that is over)
+    local dt = math.min(now - O.last, O.PAUSE_MS)
+    O.last, O.back = now, O.back + dt
+    if over >= O.REST then O.most, O.tipped = math.max(O.most, over), O.tipped + dt end
+    O.pushed = over >= O.OVER and O.pushed + dt or 0
+    local pushed = O.pushed >= O.PUSH_MS
+    if pushed or O.back >= CAM.behindS(true) * 1000 + O.HOME_MS then
+      O.clicked = nil
+      if O.most > 0 and O.clicks < 12 then
+        O.clicks = O.clicks + 1
+        vh.log(string.format("%s: R3 let go of with the stick %.2f over; in the %.2f s since it was tipped for " ..
+          "%.2f s, %.2f at the most: %s", TAG, O.tilt, O.back / 1000, O.tipped / 1000, O.most,
+          pushed and "pushed on purpose, the view is the player's from here" or "no look of the player's"))
+      end
+    else
+      sx, sy, over = 0, 0, 0
+    end
+  end
+  local mode = 1
+  if O.out then mode = (pad and pad.rb == true or O.fires) and not O.clicked and 3 or 2 end
+  O.looks = over >= (O.looks and O.REST or O.TAKE)
+  if mode == 1 and not O.looks then sx, sy = 0, 0 end
   local wheel = O.lbAt and now - O.lbAt >= O.WHEEL_MS and mode ~= 3
   if not pad or S.navLook or wheel then return 0, 0, mode end  -- (the stick is the game's: the view stays put)
-  local sx, sy = tonumber(pad.rx) or 0, tonumber(pad.ry) or 0
   return sx, cfg.cam_look_invert and -sy or sy, mode
 end
 -- The speeds as the menu has them, into the word M
@@ -898,7 +943,10 @@ function CAM.smoothTick(now)
   local M = CAM.SMOOTH
   if S.plugin ~= true or (cfg.cam_smooth == M.sent and (not S.car or now - M.at < M.EVERY)) then return end
   M.sent, M.at = cfg.cam_smooth, now
-  vh.emit("vicedriftcam:smooth", {s = cfg.cam_smooth, walls = 0})
+  -- (and how long half a turn takes where the game itself looks behind: CAM.BEHIND)
+  local word = {s = cfg.cam_smooth, walls = 0}
+  if cfg.cam_smooth > 0 then word.behind, word.ahead = CAM.behindS(), CAM.behindS(true) end
+  vh.emit("vicedriftcam:smooth", word)
 end
 
 -- The chase camera on this side: whether it may show, the looks, this side's swing, and the word to the plugin. It
@@ -956,7 +1004,8 @@ local function camTick(pos, fv, dt, pad, now)
   local behind = r3 ~= (S.autoBack == true)
   local snap = behind and math.pi or nil
   if snap ~= S.snap or not S.lookS then
-    S.lookS = (behind or S.snap) and CAM.BACK_S or CAM.LOOK_S
+    S.lookSoft = behind or S.snap ~= nil
+    S.lookS = S.lookSoft and CAM.behindS(not behind) or CAM.LOOK_S
     S.snap = snap
   end
   local sw = S.swing

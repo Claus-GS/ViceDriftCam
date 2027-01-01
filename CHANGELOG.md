@@ -18,6 +18,11 @@ have been driven in ViceUnleashed. This mod by itself hasn't been driven in the 
 - **Turn it all the way round.** The right stick used to snap the view to the left or the right. Now it turns the camera
   round the car, up and down, as far and as slowly as you push it, and a moment after you let go the view comes back
   behind the car. R3 still looks behind.
+- **The look behind is smooth.** R3 swung the chase camera half a turn round the car in half a second, with all its force
+  from the first frame. It takes a little longer now, sets off softly and comes in softly, and the view when backing up
+  does the same. It starts back the moment you let go of R3 and goes all the way, also with your thumb still on the
+  stick. In the in-car view the game cut to its view behind and back; the picture turns round to it now. **Smooth
+  switching** sets the pace of both.
 - **Guns in every view.** Take a gun out and the camera stays. The view moves up over the roof, the right stick turns
   slower, and while you fire it stays where you aim. It works from the seat, the hood and the bumper too. **Look speed**
   and **Aim speed** are in the menu.

@@ -11,7 +11,7 @@ Needs ViceHook 0.24.0 or newer, game build 1.0.2.1, and `ViceDriftCam.asi` in th
 | D-pad up, held about half a second | F11 | The next camera, while you drive: the game's own, drift chase, in-car |
 | D-pad up, tapped | | The game's own (the phone), as you let go |
 | Right stick | | Turns the chase camera round the car. With a gun out, aims in every view |
-| R3, held | | Look behind (chase camera). It turns round by itself when you back up from a stop |
+| R3, held | | Look behind, back as you let go. The chase camera turns round by itself when you back up from a stop |
 | R1 + D-pad right, held half a second | F12 | The menu |
 
 - The chase camera swings with the slide. It is the game's own camera, placed on every frame the game draws, so it is
@@ -19,7 +19,8 @@ Needs ViceHook 0.24.0 or newer, game build 1.0.2.1, and `ViceDriftCam.asi` in th
 - The in-car view is the game's first person: driver's seat, hood or bumper. In the seat your head is thrown about by
   the car (the preset Inertia), or moves like Assetto Corsa's NeckFX (the other presets). Cars only: motorbikes and
   quads have the chase camera.
-- From one view to the next the picture glides. Smooth switching in the menu says how long; 0 is a cut.
+- From one view to the next the picture glides. Smooth switching in the menu says how long; 0 is a cut. The turn round
+  as you look behind, and back, goes by it too.
 - The cameras step aside for the phone, cutscenes, shops and garages.
 - On foot, with L1 or R1 held, and with the phone or a menu open, D-pad up is the game's at once.
 - A DualSense under VODKA needs Controls, Controller, PlayStation controller input: SDL.

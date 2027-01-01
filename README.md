@@ -24,8 +24,9 @@ own. A tap of D-pad up still opens the phone.
   Drift, sharp, move like Assetto Corsa's NeckFX.
 - **Smooth switching.** From one view to the next the picture glides, the game's own camera too, and as you get in and
   out.
-- **Look and aim.** The right stick turns the chase camera all the way round, R3 looks behind, and the view turns round
-  by itself when you back up from a stop. With a gun out every view stays up, and the right stick aims.
+- **Look and aim.** The right stick turns the chase camera all the way round. Hold R3 to look behind: the view swings
+  round softly and comes back the moment you let go. It turns round by itself when you back up from a stop. With a gun
+  out every view stays up, and the right stick aims.
 - **Light.** In our test drive version 1.0.0 took about 0.2 ms of each frame, at 56 to 60 FPS.
 - **Out of the way.** The chase camera steps aside for the phone, shops and garages.
 
@@ -40,7 +41,7 @@ installed, ViceDriftCam switches itself off.
 | D-pad up, held about half a second | F11 | The next camera |
 | D-pad up, tapped | | The phone, as you let go |
 | Right stick | | Turns the chase camera round the car. With a gun out, aims in every view |
-| R3, held | | Look behind (chase camera) |
+| R3, held | | Look behind, back as you let go |
 | R1 + D-pad right, held half a second | F12 | The menu |
 
 With L1 or R1 held, on foot, and with the phone or a menu open, D-pad up is the game's at once.
