@@ -146,3 +146,21 @@ test("beside a mod with the same cameras this one does nothing, and says so once
   w.step(60, 0.6)
   ok(w.camOn(), "the other one gone: the chase camera")
 end)
+
+test("no aircraft of the game's has a camera of the mod's, and D-pad up stays the game's there", function()
+  for _, name in ipairs({"buzzard", "cargobob", "crake", "dzy200", "dzy80", "maverick", "polmav", "seasparrow",
+    "supervolito", "swift", "valkyrie", "volatus", "216cstreamer", "dodo", "duster", "duster2", "jet", "jet2",
+    "lazer", "mallard", "mammatus", "nimbus", "shamal"}) do
+    fake.reset()
+    local w = drive({name = name})
+    ok(not w.camOn() and not inside(), name .. " has the game's own camera")
+    ok(up() ~= 1, name .. " keeps D-pad up")
+  end
+end)
+
+test("a side-by-side is driven as a car: the in-car view too", function()
+  fake.reset()
+  local w = drive({name = "blast"})
+  hold(w)
+  ok(inside(), "in-car")
+end)

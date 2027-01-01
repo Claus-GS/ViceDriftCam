@@ -26,6 +26,9 @@ have been driven in ViceUnleashed. This mod by itself hasn't been driven in the 
   bumps. The presets from before are still there, and if you had picked one it stays picked.
 - **The in-car view is smoother.** A new **Smoothing** slider, in every preset. 0 is as it was.
 - **The hood and bumper cameras are fixed to the car.** Nothing swings there.
+- **Fixed: five aircraft were taken for cars.** In the Cargobob, Crake, Police Maverick, Valkyrie and Lazer the drift
+  camera came up. Every plane and helicopter is left alone now.
+- The Blast side-by-side has the in-car view too.
 
 ## 1.0.1
 
