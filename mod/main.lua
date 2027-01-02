@@ -9,7 +9,7 @@
 -- D-pad up held for about half a second while driving goes to the next camera: the game's own, the drift chase camera,
 -- the in-car view. A tap of it is the game's (the phone). The plugin tells the two apart (upButton there).
 
-local VERSION = "1.1.0"
+local VERSION = "1.1.1"
 local TAG = "ViceDriftCam"
 local MENU = "ViceDriftCam " .. VERSION  -- the in-game window's title
 

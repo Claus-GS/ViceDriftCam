@@ -56,7 +56,7 @@ with ViceLua. Keeping out of walls needs 0.32 or newer.
 3. Copy the `scripts\vice-drift-cam` folder into `mods\scripts\`.
 4. Start the game and get in a car. The drift chase camera is on from the start.
 
-Or from ViceHook's folder: `install.bat -Mod path\to\ViceDriftCam-1.1.0.zip`
+Or from ViceHook's folder: `install.bat -Mod path\to\ViceDriftCam-1.1.1.zip`
 
 **DualSense on VODKA:** set Controls, Controller, PlayStation controller input to **SDL**.
 
@@ -73,7 +73,7 @@ long the glide between views takes. Changes are kept.
 
 - Motorbikes and quads have the chase camera, not the in-car view.
 - Lamp posts and people don't move the chase camera.
-- Version 1.1.0 passes its tests outside the game and hasn't been driven in the game by itself yet.
+- Version 1.1.1 passes its tests outside the game and hasn't been driven in the game by itself yet.
 - With the chase camera on, R3 is the look behind, so the game doesn't get it.
 - If a camera can't run, the game's own shows, and the menu or `ViceHook.log` says why.
 

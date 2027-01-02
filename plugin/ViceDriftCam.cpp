@@ -28,7 +28,7 @@
 //                  "aim"    a weapon out in the in-car view: the stick and the view's speeds
 //                  "smooth" {"s": seconds a glide between views takes, 0 = a cut}
 //                  "hello"  {} : asks for "plugin".   "meter" {} : asks for "spent", once a second.
-//   plugin -> Lua  "plugin" {"build": "1.1.0", "hooked": bool, "walls": bool (this ViceHook has a ray), ...}
+//   plugin -> Lua  "plugin" {"build": "1.1.1", "hooked": bool, "walls": bool (this ViceHook has a ray), ...}
 //                  "next"   {} : D-pad up was held: the next camera
 //                  "hold"   {"buttons": bits} : a press of Options, Share or the touchpad is being held back
 //                  "chased" / "view"  how each camera is doing;  "spent" what the plugin's work took
@@ -2884,6 +2884,10 @@ bool resolve() {
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID closing) {
     if (reason == DLL_PROCESS_ATTACH) {
+        // A launcher that loads the mods folder by name (Larp More Better does) gets here before ViceHook.dll. Refused
+        // then, as nothing can be started yet: ViceHook loads this plugin itself once it is there. Kept in memory
+        // instead, it would stay asleep for good, as ViceHook doesn't load again what is loaded already.
+        if (!GetModuleHandleW(L"ViceHook.dll")) return FALSE;
         g_module = module;
         DisableThreadLibraryCalls(module);
         if (resolve()) pScriptRegister(module, scriptMain);
