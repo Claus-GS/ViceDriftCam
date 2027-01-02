@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- **It works on launchers that load the mods folder by themselves, like Larp More Better.** They go by the alphabet, so
+  ViceDriftCam started before ViceHook was there and then did nothing, without a word in the log. Now it waits for ViceHook to
+  load it. Tested outside the game.
+
 ## 1.1.0
 
 The drift camera and the in-car view of ViceUnleashed 1.7.0. It passes its tests outside the game, and the same cameras

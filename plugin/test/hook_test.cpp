@@ -3229,6 +3229,8 @@ static void upTests(bool (*button)(void*, int)) {
 }
 
 int main() {
+    CHECK(!DllMain(nullptr, DLL_PROCESS_ATTACH, nullptr), "before ViceHook.dll is there: refused, so that ViceHook loads it");
+    CHECK(DllMain(nullptr, DLL_PROCESS_DETACH, nullptr), "and let go of right after, as Windows does then: nothing to undo");
     uint8_t* page = sdlNear(reinterpret_cast<void*>(&viceHookDetour));
     if (!page) return printf("FAIL no memory near the code\n"), 1;
     uint8_t* sdl = page + 64;

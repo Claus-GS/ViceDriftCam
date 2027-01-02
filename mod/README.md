@@ -1,4 +1,4 @@
-# ViceDriftCam 1.1.0
+# ViceDriftCam 1.1.1
 
 A drift chase camera and an in-car view for GTA VI story mode. Only cameras: nothing here changes how a car drives.
 It is for people who want just the cameras, without [ViceUnleashed](https://github.com/Claus-GS/ViceUnleashed).

@@ -247,7 +247,7 @@ test("smooth switching: the plugin is told how long a glide takes, and 0 once th
   drive({cam_smooth = 0})
   eq(word("smooth", "s").s, 0, "a cut") eq(word("smooth", "s").behind, nil, "and the game's own cut behind him")
   local w = drive()
-  fake.event("vicedriftcam:plugin", '{"build":"1.1.0","hooked":false,"other":"ViceUnleashed"}')
+  fake.event("vicedriftcam:plugin", '{"build":"1.1.1","hooked":false,"other":"ViceUnleashed"}')
   w.step(10, 0.6)
   eq(word("smooth", "s").s, 0, "ViceUnleashed has its own")
 end)
